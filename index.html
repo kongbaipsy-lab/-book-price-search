@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大会图书价格查询</title>
+<style>
+:root {
+  --bg:#f5f7fb; --card:#ffffff; --text:#172033; --muted:#667085;
+  --accent:#2563eb; --accent2:#dbeafe; --line:#e5e7eb; --good:#087443;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text)}
+.wrap{max-width:920px;margin:0 auto;padding:28px 18px 48px}
+.hero{background:linear-gradient(135deg,#eff6ff,#ffffff);border:1px solid #dbeafe;border-radius:24px;padding:28px 22px;box-shadow:0 8px 30px rgba(37,99,235,.08)}
+h1{margin:0 0 8px;font-size:30px;line-height:1.2}
+.sub{color:var(--muted);font-size:15px;line-height:1.7}
+.searchbox{margin-top:22px;display:flex;gap:10px;flex-wrap:wrap}
+input{flex:1;min-width:220px;height:52px;padding:0 18px;border:1px solid #cbd5e1;border-radius:14px;font-size:17px;outline:none;background:#fff}
+.filters{margin-top:14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+select{height:44px;border:1px solid #cbd5e1;border-radius:12px;padding:0 12px;background:#fff;font-size:15px;color:#334155}
+.check{display:flex;gap:8px;align-items:center;color:#475569;font-size:14px}
+.check input{min-width:auto;width:18px;height:18px;padding:0}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(37,99,235,.10)}
+button{height:52px;border:0;border-radius:14px;padding:0 18px;font-size:16px;cursor:pointer}
+.primary{background:var(--accent);color:white}
+.ghost{background:#eef2f7;color:#334155}
+.meta{margin:18px 4px 10px;color:var(--muted);font-size:14px}
+.grid{display:grid;grid-template-columns:1fr;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 4px 16px rgba(15,23,42,.04)}
+.name{font-size:18px;font-weight:700;line-height:1.55;margin-bottom:10px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.tag{font-size:13px;padding:6px 10px;background:#f1f5f9;border-radius:999px;color:#475569}
+.price{font-size:23px;font-weight:800;color:#dc2626}
+.stock{font-size:14px;color:var(--good);font-weight:600}
+.empty{background:white;border:1px dashed #cbd5e1;border-radius:18px;padding:34px 18px;text-align:center;color:var(--muted)}
+.footer{margin-top:24px;text-align:center;color:#98a2b3;font-size:12px}
+mark{background:#fef08a;padding:0 2px;border-radius:3px}
+@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <h1>📚 大会图书价格查询</h1>
+    <div class="sub">输入书名中的任意关键词，例如“家庭”“叙事”“自闭症”“心理治疗”，即可快速查到售价和数量。也可以按分类筛选。</div>
+    <div class="searchbox">
+      <input id="q" type="search" placeholder="请输入书名关键词…" autocomplete="off">
+      <button class="primary" onclick="render()">搜索</button>
+      <button class="ghost" onclick="clearSearch()">清空</button>
+    </div>
+    <div class="filters">
+      <select id="category" onchange="render()">
+        <option value="">全部分类</option>
+        <option value="大会纪念品">大会纪念品</option>
+        <option value="专家推荐（台版书）">专家推荐（台版书）</option>
+        <option value="绝版珍藏（台版书）">绝版珍藏（台版书）</option>
+        <option value="精品推荐（台版书）">精品推荐（台版书）</option>
+      </select>
+      <label class="check"><input id="availableOnly" type="checkbox" onchange="render()"> 只看有库存</label>
+    </div>
+  </section>
+
+  <div class="meta" id="meta"></div>
+  <div class="grid" id="results"></div>
+  <div class="footer">共收录 150 条商品/图书数据 · 数据来自大会价格表</div>
+</div>
+
+<script>
+const books = [{"category": "大会纪念品", "name": "冰箱贴", "price": 28, "stock": null}, {"category": "大会纪念品", "name": "冰箱贴（带链）", "price": 28, "stock": null}, {"category": "大会纪念品", "name": "纪念章", "price": 15, "stock": null}, {"category": "大会纪念品", "name": "充电宝", "price": 128, "stock": null}, {"category": "大会纪念品", "name": "小和公仔", "price": 68, "stock": null}, {"category": "大会纪念品", "name": "帆布小包", "price": 180, "stock": null}, {"category": "大会纪念品", "name": "大会T恤", "price": 88, "stock": null}, {"category": "大会纪念品", "name": "帆布袋", "price": 38, "stock": null}, {"category": "大会纪念品", "name": "大会背包", "price": 1980, "stock": null}, {"category": "专家推荐（台版书）", "name": "津巴多普通心理学（原书第5版）—全球", "price": 89, "stock": 2}, {"category": "专家推荐（台版书）", "name": "通融心理学基础教材、学科入门标杆：热锅上的家庭—一个家庭治疗的心路历程—家庭治疗领域入门第一书，全球临床必读", "price": 104, "stock": 3}, {"category": "专家推荐（台版书）", "name": "认知治疗理论与技术—认知行为疗法（CBT）临床实操核心著作", "price": 46, "stock": 2}, {"category": "专家推荐（台版书）", "name": "联合家族治疗—萨提亚家庭治疗模式经典原著", "price": 77, "stock": 3}, {"category": "专家推荐（台版书）", "name": "故事、知识、权力：叙事治疗的力量（台版）—叙事治疗开山奠基之作，麦克·怀特核心经典", "price": 70, "stock": 2}, {"category": "专家推荐（台版书）", "name": "社会认知—一种整合的观点—社会心理学领域权威整合型著作", "price": 104, "stock": 2}, {"category": "专家推荐（台版书）", "name": "叙事治疗的实践：与麦克持续对话—叙事治疗进阶核心，麦克·怀特后期思想集大成", "price": 73, "stock": 2}, {"category": "专家推荐（台版书）", "name": "游戏治疗实务与工作手册（初版）—游戏治疗领域权威实操工具书", "price": 135, "stock": 3}, {"category": "专家推荐（台版书）", "name": "忧郁症的情绪取向治疗—情绪取向治疗（EFT）针对抑郁的经典专著", "price": 108, "stock": 2}, {"category": "专家推荐（台版书）", "name": "亲密花园：完形取向伴侣治疗理论与实务—完形治疗伴侣咨询核心著作", "price": 110, "stock": 2}, {"category": "专家推荐（台版书）", "name": "心理治疗实战录—临床咨询实操经典，咨询师案头必备工具书", "price": 77, "stock": 4}, {"category": "专家推荐（台版书）", "name": "挑战成瘾观点：减害治疗模式—成瘾治疗领域前沿经典，减害模式权威著作", "price": 93, "stock": 2}, {"category": "专家推荐（台版书）", "name": "人际沟通分析—TA治疗的理论与实务—TA沟通分析流派权威入门专著", "price": 83, "stock": 4}, {"category": "专家推荐（台版书）", "name": "心理治疗入门（巴史克著）—台湾咨询界通用入门标杆，新手咨询师必读书", "price": 81, "stock": 2}, {"category": "专家推荐（台版书）", "name": "诊疗椅上的谎言：心理治疗小说—欧文·亚隆代表作，心理咨询伦理与人性经典", "price": 89, "stock": 2}, {"category": "专家推荐（台版书）", "name": "空间诗学—现象学心理学经典，人文与深度心理学必读", "price": 77, "stock": 3}, {"category": "专家推荐（台版书）", "name": "抢救心理创伤—从危机现场到心灵重建—创伤干预领域经典实操指南", "price": 62, "stock": 2}, {"category": "专家推荐（台版书）", "name": "咨商与心理治疗-理论与实务（第三版）—台湾咨商专业核心体系教材", "price": 163, "stock": 2}, {"category": "专家推荐（台版书）", "name": "理情行为治疗—理性情绪行为疗法（REBT）权威核心教材", "price": 56, "stock": 2}, {"category": "专家推荐（台版书）", "name": "信念的力量—新生物学给我们的启示—身心心理学跨界经典，具身认知领域代表著作", "price": 69, "stock": 2}, {"category": "绝版珍藏（台版书）", "name": "家有千丝万缕（家庭舞蹈系列5）", "price": 62, "stock": 6}, {"category": "绝版珍藏（台版书）", "name": "我的家庭治疗工作（家庭舞蹈系列6）", "price": 69, "stock": 2}, {"category": "绝版珍藏（台版书）", "name": "渐渐懂了你的心-安宁陪伴入门20课", "price": 62, "stock": 3}, {"category": "绝版珍藏（台版书）", "name": "镜子里的陌生人-解离症-一种隐藏的流行病", "price": 89, "stock": 3}, {"category": "绝版珍藏（台版书）", "name": "空，大自在的微笑--空性禅修次第", "price": 52, "stock": 3}, {"category": "绝版珍藏（台版书）", "name": "宽恕,我唯一能做的-种族灭绝的幸存者告白", "price": 69, "stock": 4}, {"category": "绝版珍藏（台版书）", "name": "乐活之森:森林疗法的多元应用", "price": 73, "stock": 3}, {"category": "绝版珍藏（台版书）", "name": "疗愈，从创作开始-艺术治疗的内在旅程", "price": 83, "stock": 3}, {"category": "绝版珍藏（台版书）", "name": "伦理疗愈与德性领导的后现代智慧", "price": 84, "stock": 5}, {"category": "绝版珍藏（台版书）", "name": "女王驾到--西洋棋王后的历史", "price": 77, "stock": 2}, {"category": "绝版珍藏（台版书）", "name": "舞动人生（家庭舞蹈系列3）", "price": 64, "stock": 3}, {"category": "绝版珍藏（台版书）", "name": "洞边幽草:心理治疗的艺术", "price": 64, "stock": 5}, {"category": "绝版珍藏（台版书）", "name": "尽己与天良：破解韦伯的迷阵", "price": 143, "stock": 2}, {"category": "绝版珍藏（台版书）", "name": "跨越前世今生--陈胜英医师的催眠治疗报告", "price": 67, "stock": 2}, {"category": "绝版珍藏（台版书）", "name": "快乐是一种陷阱", "price": 65, "stock": 3}, {"category": "绝版珍藏（台版书）", "name": "宽恕乐陶陶", "price": 31, "stock": 2}, {"category": "绝版珍藏（台版书）", "name": "离开秘密花园", "price": 42, "stock": 4}, {"category": "绝版珍藏（台版书）", "name": "疗愈之森:进入森林疗法的世界", "price": 62, "stock": 4}, {"category": "绝版珍藏（台版书）", "name": "难以置信--科学家探询神秘信息场", "price": 60, "stock": 2}, {"category": "绝版珍藏（台版书）", "name": "前世今生--生命轮回的前世疗法(新版)", "price": 62, "stock": 4}, {"category": "精品推荐（台版书）", "name": "关照身体,修复心灵", "price": 69, "stock": 2}, {"category": "精品推荐（台版书）", "name": "焦虑会伤人", "price": 71, "stock": 3}, {"category": "精品推荐（台版书）", "name": "乔伊的返校之旅--对问题孩子的全新观点", "price": 83, "stock": 3}, {"category": "精品推荐（台版书）", "name": "请容许我悲伤（繁体）", "price": 50, "stock": 2}, {"category": "精品推荐（台版书）", "name": "让愤怒野一回", "price": 42, "stock": 2}, {"category": "精品推荐（台版书）", "name": "让我们更快乐:理性情绪教育课程(合订本)", "price": 100, "stock": 2}, {"category": "精品推荐（台版书）", "name": "邪恶心理学--真实面对谎言的本质", "price": 73, "stock": 3}, {"category": "精品推荐（台版书）", "name": "心的面貌", "price": 33, "stock": 3}, {"category": "精品推荐（台版书）", "name": "心的面貌（绿）", "price": 33, "stock": 3}, {"category": "精品推荐（台版书）", "name": "心理疾病的认识与治疗", "price": 129, "stock": 2}, {"category": "精品推荐（台版书）", "name": "心理学的科学革命方案", "price": 104, "stock": 2}, {"category": "精品推荐（台版书）", "name": "心理治疗的新趋势:解决导向疗法", "price": 62, "stock": 2}, {"category": "精品推荐（台版书）", "name": "人道医疗", "price": 73, "stock": 2}, {"category": "精品推荐（台版书）", "name": "人际关系的新天地--罗嘉思的人本教育", "price": 38, "stock": 2}, {"category": "精品推荐（台版书）", "name": "人生旋律美好", "price": 42, "stock": 3}, {"category": "精品推荐（台版书）", "name": "人在家庭", "price": 37, "stock": 3}, {"category": "精品推荐（台版书）", "name": "任修女的亲子学堂", "price": 60, "stock": 3}, {"category": "精品推荐（台版书）", "name": "日常谈话、深度倾听", "price": 71, "stock": 2}, {"category": "精品推荐（台版书）", "name": "如果梵谷不忧郁", "price": 89, "stock": 2}, {"category": "精品推荐（台版书）", "name": "如何促进自闭症儿童的社交能力：叙事游戏76招", "price": 104, "stock": 3}, {"category": "精品推荐（台版书）", "name": "如何教养喷火龙--从NO到YES的亲子关系", "price": 69, "stock": 1}, {"category": "精品推荐（台版书）", "name": "如何与非自愿个案工作", "price": 63, "stock": 3}, {"category": "精品推荐（台版书）", "name": "如是 深戏:观、咨商、美学", "price": 77, "stock": 3}, {"category": "精品推荐（台版书）", "name": "丧树梦", "price": 48, "stock": 3}, {"category": "精品推荐（台版书）", "name": "社会性技巧训练手册：给自闭症或亚斯伯格症儿童的158个社会性故事", "price": 105, "stock": 2}, {"category": "精品推荐（台版书）", "name": "沈思冥想", "price": 31, "stock": 2}, {"category": "精品推荐（台版书）", "name": "生活，依然美好：24个正向思考的秘诀", "price": 65, "stock": 3}, {"category": "精品推荐（台版书）", "name": "生活彩虹:全人生涯开展（台）", "price": 114, "stock": 2}, {"category": "精品推荐（台版书）", "name": "生命,才是最值得去的地方:叙事治疗与旅行", "price": 73, "stock": 2}, {"category": "精品推荐（台版书）", "name": "生命不死--精神科医师的前世治疗报告", "price": 69, "stock": 3}, {"category": "精品推荐（台版书）", "name": "生命河流（繁体）", "price": 43, "stock": 3}, {"category": "精品推荐（台版书）", "name": "生命教育", "price": 60, "stock": 3}, {"category": "精品推荐（台版书）", "name": "生命轮回--超越时空的前世疗法", "price": 67, "stock": 3}, {"category": "精品推荐（台版书）", "name": "生命梦屋", "price": 58, "stock": 3}, {"category": "精品推荐（台版书）", "name": "生命如此丰盛--郭惠恩的励志故事", "price": 69, "stock": 3}, {"category": "精品推荐（台版书）", "name": "生命述说：一位心理学家的反思与实践", "price": 80, "stock": 2}, {"category": "精品推荐（台版书）", "name": "生命宛若幽静长河", "price": 63, "stock": 3}, {"category": "精品推荐（台版书）", "name": "生命周期完成式", "price": 62, "stock": 3}, {"category": "精品推荐（台版书）", "name": "熟年大脑的无限潜能", "price": 62, "stock": 2}, {"category": "精品推荐（台版书）", "name": "说谎之徒--真实面对谎言的本质", "price": 82, "stock": 2}, {"category": "精品推荐（台版书）", "name": "踏上心灵幽径--穿越困境的灵性生活指引", "price": 93, "stock": 2}, {"category": "精品推荐（台版书）", "name": "探索大地之心(二版)", "price": 60, "stock": 3}, {"category": "精品推荐（台版书）", "name": "逃学老师", "price": 62, "stock": 3}, {"category": "精品推荐（台版书）", "name": "微光旅程：教养自闭症女孩", "price": 88, "stock": 2}, {"category": "精品推荐（台版书）", "name": "微笑天使向前走--逆境家庭的生命复原力", "price": 64, "stock": 2}, {"category": "精品推荐（台版书）", "name": "问题解决咨商模式", "price": 60, "stock": 3}, {"category": "精品推荐（台版书）", "name": "我的未来不是梦--生涯发展与规划", "price": 35, "stock": 3}, {"category": "精品推荐（台版书）", "name": "我儿惠尼(关于自闭症)", "price": 77, "stock": 3}, {"category": "精品推荐（台版书）", "name": "我为什么还是很忧郁？了解第二型双极性疾患以及软性双极性疾患", "price": 88, "stock": 3}, {"category": "精品推荐（台版书）", "name": "我要和你一起长大--寻找家庭桃花源", "price": 62, "stock": 3}, {"category": "精品推荐（台版书）", "name": "我最宝贵的", "price": 51, "stock": 2}, {"category": "精品推荐（台版书）", "name": "巫婆一定得死--童话如何形塑我们的性格", "price": 72, "stock": 2}, {"category": "精品推荐（台版书）", "name": "习惯心理学（理论篇）", "price": 65, "stock": 2}, {"category": "精品推荐（台版书）", "name": "习惯心理学（历史篇）", "price": 86, "stock": 2}, {"category": "精品推荐（台版书）", "name": "享受爱情不吃亏", "price": 58, "stock": 3}, {"category": "精品推荐（台版书）", "name": "像海盗那样教:让教师脱胎换骨的海盗教学法", "price": 69, "stock": 2}, {"category": "精品推荐（台版书）", "name": "小鱼铺!大奇迹--西雅图举世闻名帕克鱼铺的", "price": 60, "stock": 3}, {"category": "精品推荐（台版书）", "name": "心灵神医", "price": 56, "stock": 3}, {"category": "精品推荐（台版书）", "name": "心灵舞台--心理剧的本土经验", "price": 58, "stock": 3}, {"category": "精品推荐（台版书）", "name": "心在跳舞", "price": 50, "stock": 3}, {"category": "精品推荐（台版书）", "name": "行动的反思团队--家族治疗中的合作式", "price": 104, "stock": 2}, {"category": "精品推荐（台版书）", "name": "幸福的熟年音乐养生书", "price": 77, "stock": 2}, {"category": "精品推荐（台版书）", "name": "叙事探究:课程与教学的应用(附光盘)", "price": 88, "stock": 2}, {"category": "精品推荐（台版书）", "name": "性侵害加害人团体处遇治疗方案--本土化再犯", "price": 68, "stock": 2}, {"category": "精品推荐（台版书）", "name": "叙事治疗在学校中的应用", "price": 60, "stock": 4}, {"category": "精品推荐（台版书）", "name": "薛西佛斯也疯狂（1）", "price": 47, "stock": 2}, {"category": "精品推荐（台版书）", "name": "学做自然的孩子", "price": 48, "stock": 3}, {"category": "精品推荐（台版书）", "name": "压力生活美学:张德聪的自助舒压手册", "price": 69, "stock": 2}, {"category": "精品推荐（台版书）", "name": "一分钟心理医生--疯狂世界里的健康指", "price": 62, "stock": 2}, {"category": "精品推荐（台版书）", "name": "一生罕见的幸福", "price": 60, "stock": 2}, {"category": "精品推荐（台版书）", "name": "以画为镜--存在艺术治疗", "price": 93, "stock": 2}, {"category": "精品推荐（台版书）", "name": "艺术治疗(三版):绘画诠释--从美术进入孩", "price": 94, "stock": 2}, {"category": "精品推荐（台版书）", "name": "艺术治疗与团体工作实例与活动", "price": 94, "stock": 2}, {"category": "精品推荐（台版书）", "name": "艺树园丁:悲伤与失落艺术治疗", "price": 85, "stock": 2}, {"category": "精品推荐（台版书）", "name": "易术:传统中医、心理剧与创造性艺术之", "price": 108, "stock": 2}, {"category": "精品推荐（台版书）", "name": "因为，你听见了我", "price": 55, "stock": 2}, {"category": "精品推荐（台版书）", "name": "永恒朝圣者--空与神的会晤", "price": 69, "stock": 4}, {"category": "精品推荐（台版书）", "name": "勇敢向前行", "price": 42, "stock": 4}, {"category": "精品推荐（台版书）", "name": "用十力打造实力:培养幸福生涯核心能力", "price": 65, "stock": 3}, {"category": "精品推荐（台版书）", "name": "由演剧到领悟--心理演剧方法之实际应", "price": 52, "stock": 2}, {"category": "精品推荐（台版书）", "name": "与悲伤共渡:走出亲人逝逝的哀恸", "price": 100, "stock": 3}, {"category": "精品推荐（台版书）", "name": "愈感恩愈富足", "price": 67, "stock": 1}, {"category": "精品推荐（台版书）", "name": "在时光走廊遇见巴黎:廖仁义的美学旅行", "price": 67, "stock": 2}, {"category": "精品推荐（台版书）", "name": "展现内在音乐:音乐治疗与心理剧", "price": 56, "stock": 3}, {"category": "精品推荐（台版书）", "name": "找寻空间的女人", "price": 48, "stock": 3}, {"category": "精品推荐（台版书）", "name": "照见清净心--禅修入门指引", "price": 48, "stock": 2}, {"category": "精品推荐（台版书）", "name": "这就是男人!", "price": 81, "stock": 2}, {"category": "精品推荐（台版书）", "name": "正念减压初学者手册", "price": 73, "stock": 2}, {"category": "精品推荐（台版书）", "name": "志工实务手册", "price": 104, "stock": 2}, {"category": "精品推荐（台版书）", "name": "智慧的心--佛法的心理健康学", "price": 104, "stock": 2}, {"category": "精品推荐（台版书）", "name": "中年男人的魅力", "price": 52, "stock": 3}, {"category": "精品推荐（台版书）", "name": "助人者危机介入的随身指南", "price": 80, "stock": 2}, {"category": "精品推荐（台版书）", "name": "终点前的分分秒秒--正视与省思临终关怀中的", "price": 89, "stock": 2}, {"category": "精品推荐（台版书）", "name": "抓住幸福很ＥＺ", "price": 58, "stock": 2}, {"category": "精品推荐（台版书）", "name": "咨商概论：咨商专业的第一本书", "price": 103, "stock": 2}, {"category": "精品推荐（台版书）", "name": "咨商与心理治疗（5e）", "price": 134, "stock": 2}, {"category": "精品推荐（台版书）", "name": "咨商实务的挑战", "price": 73, "stock": 2}, {"category": "精品推荐（台版书）", "name": "自在女人心", "price": 31, "stock": 7}, {"category": "精品推荐（台版书）", "name": "走出忧郁:忧郁症的辅导咨商策略", "price": 104, "stock": 2}, {"category": "精品推荐（台版书）", "name": "走进希望之门--从艺术治疗到艺术育疗", "price": 83, "stock": 3}, {"category": "精品推荐（台版书）", "name": "尊重自己", "price": 27, "stock": 4}];
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function highlight(text, q) {
+  if (!q) return esc(text);
+  const safe = q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  return esc(text).replace(new RegExp(safe,'ig'), m => '<mark>'+m+'</mark>');
+}
+function render() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const category = document.getElementById('category').value;
+  const availableOnly = document.getElementById('availableOnly').checked;
+  const list = books.filter(b => {
+    const matchesQ = !q || (b.name + ' ' + b.category).toLowerCase().includes(q);
+    const matchesCategory = !category || b.category === category;
+    const matchesStock = !availableOnly || (b.stock !== null && b.stock !== '' && Number(b.stock) > 0);
+    return matchesQ && matchesCategory && matchesStock;
+  });
+  document.getElementById('meta').textContent = q ? `找到 ${list.length} 条匹配结果` : `当前显示全部 ${list.length} 条记录`;
+  const box = document.getElementById('results');
+  if (!list.length) {
+    box.innerHTML = '<div class="empty">没有找到匹配结果，试试减少关键词，例如只输入“家庭”或“焦虑”。</div>';
+    return;
+  }
+  box.innerHTML = list.map(b => `
+    <article class="card">
+      <div class="name">${highlight(b.name, q)}</div>
+      <div class="row">
+        <span class="price">¥${Number(b.price).toFixed(2)}</span>
+        <span class="tag">${esc(b.category)}</span>
+        <span class="stock">${b.stock === null || b.stock === '' ? '数量：未填写' : '数量：' + esc(b.stock)}</span>
+      </div>
+    </article>`).join('');
+}
+function clearSearch() {
+  document.getElementById('q').value='';
+  document.getElementById('category').value='';
+  document.getElementById('availableOnly').checked=false;
+  render();
+  document.getElementById('q').focus();
+}
+document.getElementById('q').addEventListener('input', render);
+document.getElementById('q').addEventListener('keydown', e => { if(e.key==='Enter') render(); });
+render();
+</script>
+</body>
+</html>
